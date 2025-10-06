@@ -1,4 +1,4 @@
-package th.co.muangthai.wf4pos.revamp.service.utils;
+package th.co.muangthai.wf4pos.revamp.utils;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -23,6 +23,10 @@ public final class StopwatchService {
                 .collect(Collectors.joining(", "));
 
         logger.info("{} START: {} - Args: [{}]", processKey, methodName, argsString);
+    }
+
+    public void logInfo(final String textDescription) {
+        logger.info("{} INFO: {} - Args: [{}]", processKey, methodName, textDescription);
     }
 
     public void logEnd() {
