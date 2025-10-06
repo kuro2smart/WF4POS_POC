@@ -1,9 +1,6 @@
 package th.co.muangthai.wf4pos.revamp.model.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -16,6 +13,8 @@ import java.time.LocalDateTime;
 @Table(name = "trns_work_list")
 public class TrnsWorkListEntity {
     @Id
+    @SequenceGenerator( name = "trns_work_list_seq", sequenceName = "trns_work_list_seq", allocationSize = 1)
+    @GeneratedValue( strategy = GenerationType.IDENTITY, generator = "trns_work_list_seq" )
     @Column(name = "work_list_id")
     private BigDecimal workListId;
 
