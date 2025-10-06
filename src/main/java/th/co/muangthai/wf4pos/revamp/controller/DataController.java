@@ -1,31 +1,103 @@
 package th.co.muangthai.wf4pos.revamp.controller;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import th.co.muangthai.wf4pos.revamp.model.controller.ProcessDistributeWorkerRequest;
+import th.co.muangthai.wf4pos.revamp.model.controller.ProcessDistributeWorkerResponse;
+import th.co.muangthai.wf4pos.revamp.service.jpa.inf.ConfAssignRuleUserRepository;
 import th.co.muangthai.wf4pos.revamp.service.jpa.inf.TrnsWorkListRepository;
-import th.co.muangthai.wf4pos.revamp.service.utils.StopwatchService;
+import th.co.muangthai.wf4pos.revamp.service.task.TaskDistributorService;
+import th.co.muangthai.wf4pos.revamp.utils.StopwatchService;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 
 @CrossOrigin(origins = "http://localhost:3000", maxAge = 3600)
 @RestController
-@RequestMapping("/api/data/v1")
+@RequestMapping("/api/data")
 public final class DataController {
 
     private final TrnsWorkListRepository trnsWorkListRepository;
+    private final ConfAssignRuleUserRepository confAssignRuleUserRepository;
+    private final TaskDistributorService taskDistributorService;
 
-    public DataController(TrnsWorkListRepository trnsWorkListRepository) {
+    public DataController(TrnsWorkListRepository trnsWorkListRepository, ConfAssignRuleUserRepository confAssignRuleUserRepository, TaskDistributorService taskDistributorService) {
         this.trnsWorkListRepository = trnsWorkListRepository;
+        this.confAssignRuleUserRepository = confAssignRuleUserRepository;
+        this.taskDistributorService = taskDistributorService;
     }
 
 
-    @GetMapping("/get-work-list")
+    @GetMapping("/v1/get-work-list")
     public ResponseEntity<Object> getWorkList() {
-        StopwatchService stws = new StopwatchService("getWorkList", "DATA-CTRL");
+        StopwatchService stws = new StopwatchService("getWorkList", "DataController");
         stws.logStart(new Object[]{});
         try{
             return ResponseEntity.ok(trnsWorkListRepository.findWorkListDetailsProjection());
+        } catch (Exception e) {
+            stws.logException(e);
+            return ResponseEntity.internalServerError().body("Error: " + e.getMessage());
+        } finally {
+            stws.logEnd();
+        }
+    }
+
+    @GetMapping("/v1/get-work-list-by-task")
+    public ResponseEntity<Object> getWorkListByTask() {
+        StopwatchService stws = new StopwatchService("getWorkListByTask", "DataController");
+        stws.logStart(new Object[]{});
+        try{
+            return ResponseEntity.ok(trnsWorkListRepository.findWorkListByTask());
+        } catch (Exception e) {
+            stws.logException(e);
+            return ResponseEntity.internalServerError().body("Error: " + e.getMessage());
+        } finally {
+            stws.logEnd();
+        }
+    }
+
+    @GetMapping("/v1/get-user-list")
+    public ResponseEntity<Object> getUserWorkList() {
+        StopwatchService stws = new StopwatchService("getUserWorkList", "DataController");
+        stws.logStart(new Object[]{});
+        try{
+            return ResponseEntity.ok(confAssignRuleUserRepository.findUserWorkListNative());
+        } catch (Exception e) {
+            stws.logException(e);
+            return ResponseEntity.internalServerError().body("Error: " + e.getMessage());
+        } finally {
+            stws.logEnd();
+        }
+    }
+
+    @PostMapping("/v1/process-distribute-work")
+    public ResponseEntity<Object> processDistributeWork(@RequestBody ProcessDistributeWorkerRequest request) {
+        StopwatchService stws = new StopwatchService("processDistributeWork", "DataController");
+        String uniqueProcess = "SampleTask_"+System.currentTimeMillis()+"-"+ UUID.randomUUID();
+        stws.logStart(new Object[]{});
+        try{
+            ProcessDistributeWorkerResponse res = new ProcessDistributeWorkerResponse();
+            res.setUniqueProcess(uniqueProcess);
+            res.setUniqueTaskId(request.getUniqueTaskId());
+            res.setWorkingTasksList(new ArrayList<>());
+            res.setMessage("Success.");
+            res.setWorkerType(request.getWorkerType() == 1 ? "RoundRobin" : "Pool");
+            request.getWorkingTasksList().forEach(t -> {
+
+                ProcessDistributeWorkerResponse.WorkingTask wt = new ProcessDistributeWorkerResponse.WorkingTask();
+                if(request.getWorkerType() == 1){
+                    taskDistributorService.assignTaskRoundRobinForDataWorker(request.isWorkerDefault(),uniqueProcess,wt);
+                }else if(request.getWorkerType() == 2){
+                    taskDistributorService.assignTaskPool(request.isWorkerDefault(),uniqueProcess,wt);
+                }
+                wt.setTaskNo(t.getTaskNo());
+                wt.setPolicyNo(t.getPolicyNo());
+                res.getWorkingTasksList().add(wt);
+                stws.logInfo("Processing TaskNo: " + t.getTaskNo() + ", PolicyNo: " + t.getPolicyNo());
+            });
+
+            return ResponseEntity.ok(res);
         } catch (Exception e) {
             stws.logException(e);
             return ResponseEntity.internalServerError().body("Error: " + e.getMessage());

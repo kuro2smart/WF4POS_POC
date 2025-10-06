@@ -3,14 +3,17 @@ package th.co.muangthai.wf4pos.revamp.service.jpa.inf;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.stereotype.Repository;
+import th.co.muangthai.wf4pos.revamp.model.dto.WorkListByTask;
 import th.co.muangthai.wf4pos.revamp.model.dto.WorkListProjection;
 import th.co.muangthai.wf4pos.revamp.model.entity.TrnsWorkListEntity;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Repository
-public interface TrnsWorkListRepository extends JpaRepository<TrnsWorkListEntity, Long> {
+public interface TrnsWorkListRepository extends JpaRepository<TrnsWorkListEntity, BigDecimal> {
 
     @Query(value = """
                SELECT
@@ -79,5 +82,16 @@ public interface TrnsWorkListRepository extends JpaRepository<TrnsWorkListEntity
              LEFT JOIN InfEndrLogFileDetailEntity d ON l.endrLogDetailId = d.endrLogDetailId
             """)
     List<WorkListProjection> findWorkListDetailsProjection();
+
+    @Query(value = """
+    SELECT * FROM (
+        SELECT MIN(t.policy_no) as policy_no, t.task_no 
+        FROM trns_work_list t 
+        GROUP BY t.task_no
+    ) AS subquery
+    ORDER BY subquery.policy_no, subquery.task_no
+    """, nativeQuery = true)
+    List<WorkListByTask> findWorkListByTask();
+
 
 }
