@@ -142,25 +142,22 @@ public class AssignJobService {
 
                             Map<AssignUser, List<WorkListByTask>> result  = assignRoundRobinService.assignTaskRoundRobin(uniqueProcess,listAssignGroupData,listAssignUser);
                             // แสดงผลการแจกงาน
-                            result.forEach((worker, assignedTasks) -> {
-                                logger.info(" {} policyNo : " ,worker.userId());
-                                assignedTasks.forEach(task ->  logger.info("  {} -  {}" ,task.taskNo(), task.policyNo()));
+//                            result.forEach((worker, tasks) -> {
+//                                logger.info(" {} policyNo : " ,worker.userId());
+//                                tasks.forEach(task ->  logger.info("  {} -  {}" ,task.taskNo(), task.policyNo()));
+//                            });
+
+
+                            result.forEach((worker, tasks) -> {
+                                int updConfRuleUser = confAssignRuleUserRepository.updateConfAssignRuleUserByRuleUserId(worker.ruleUserId());
+                                if (updConfRuleUser > 0) logger.info("✅ Updated checkpoint for ruleUserId [{}]", worker.ruleUserId());
+
+                                tasks.forEach(task -> {
+                                    int updTrnsWorkList = trnsWorkListRepository.updateTrnsWorkListByTaskNo(worker.userId(), task.taskNo());
+                                    if (updTrnsWorkList > 0)logger.info("✅ Updated task [{}] assigned to worker [{}]", task.taskNo(), worker.userId());
+
+                                });
                             });
-
-
-                            result.forEach((worker, tasks) ->
-                                    tasks.forEach(task -> {
-
-                                        int updTrnsWorkList  = trnsWorkListRepository.updateTrnsWorkListByTaskNo(worker.userId(), task.taskNo());
-                                        if(updTrnsWorkList > 0)
-                                            logger.info("Updated Assigned task {} to worker {} successfully.", task.taskNo(), worker.userId());
-
-                                        int updConfRuleUser = confAssignRuleUserRepository.updateConfAssignRuleUserByRuleUserId(worker.ruleUserId());
-                                        if(updConfRuleUser > 0)
-                                            logger.info("Updated last checkpoint for ruleUserId {} successfully.", worker.ruleUserId());
-
-                                    })
-                            );
 
                         }
                         //3.1.3 ถ้าเป็นการแจกงานแบบ pool
