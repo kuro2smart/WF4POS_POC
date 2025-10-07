@@ -1,9 +1,12 @@
 package th.co.muangthai.wf4pos.revamp.service.jpa.inf;
 
 
+import jakarta.transaction.Transactional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import th.co.muangthai.wf4pos.revamp.model.dto.WorkListByTask;
 import th.co.muangthai.wf4pos.revamp.model.dto.WorkListProjection;
@@ -92,6 +95,33 @@ public interface TrnsWorkListRepository extends JpaRepository<TrnsWorkListEntity
     ORDER BY subquery.policy_no, subquery.task_no
     """, nativeQuery = true)
     List<WorkListByTask> findWorkListByTask();
+
+
+    @Query(value = """
+    SELECT * FROM (
+        SELECT MIN(t.policy_no) as policy_no, t.task_no
+        FROM trns_work_list t 
+        WHERE t.work_job_id =:workJobId AND t.job_status='L'
+        GROUP BY t.task_no
+    ) AS subquery
+    ORDER BY subquery.policy_no, subquery.task_no
+    """, nativeQuery = true)
+    List<WorkListByTask> findWorkListByWorkJobId(@Param("workJobId") BigDecimal workJobId);
+
+
+
+    @Modifying
+    @Transactional
+    @Query("""
+    UPDATE TrnsWorkListEntity t 
+    SET t.jobAssignDate = CURRENT_TIMESTAMP,
+        t.jobStatus = 'A',
+        t.workStatus = 'A',
+        t.assigneeId = :userProfileId
+    WHERE t.taskNo = :taskNo
+""")
+    int updateTrnsWorkListByTaskNo(@Param("userProfileId") String userProfileId,
+                                   @Param("taskNo") String taskNo);
 
 
 }

@@ -12,6 +12,7 @@ import th.co.muangthai.wf4pos.revamp.model.form.AssignJobResponse;
 import th.co.muangthai.wf4pos.revamp.service.AssignJobService;
 import th.co.muangthai.wf4pos.revamp.service.jpa.inf.CheckJobAssignListRepository;
 import th.co.muangthai.wf4pos.revamp.service.jpa.inf.TrnsWorkListRepository;
+import th.co.muangthai.wf4pos.revamp.utils.StopwatchService;
 
 import java.util.List;
 
@@ -27,16 +28,19 @@ public class AssignJobController {
 
     @PostMapping("/assignJob")
     public ResponseEntity<Object> assignJob(@RequestBody AssignJobRequest request) {
-
+        StopwatchService stws = new StopwatchService("assignJob", "AssignJobController");
+        stws.logStart(new Object[]{});
         AssignJobResponse response = null;
         try{
             response = assignJobService.processAssignJob(request);
+            return ResponseEntity.ok(response);
 
         }catch (Exception e){
-           throw new RuntimeException(e.getMessage());
+            stws.logException(e);
+            return ResponseEntity.internalServerError().body("Error: " + e.getMessage());
+        }finally {
+            stws.logEnd();
         }
-
-        return ResponseEntity.ok(response);
     }
 
 }

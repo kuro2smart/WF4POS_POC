@@ -15,6 +15,5 @@ public interface TnsWorkJobListRepository extends JpaRepository<TrnsWorkListEnti
     List<TrnsWorkListEntity> findAllByWorkJobId(BigDecimal workJobId);
 
 
-
-
+    List<TrnsWorkListEntity> findWorkListByWorkJobId(BigDecimal workJobId);
 }

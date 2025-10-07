@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 
 @Getter
 @Setter
@@ -16,7 +17,7 @@ import java.math.BigDecimal;
 public class ConfAssignRuleUserEntity {
     @Id
     @Column(name = "rule_user_id", nullable = false)
-    private BigDecimal id;
+    private BigDecimal ruleUserId;
 
     @Column(name = "rule_id")
     private BigDecimal ruleId;
@@ -26,5 +27,11 @@ public class ConfAssignRuleUserEntity {
 
     @Column(name = "user_rule_active_flag", length = 1)
     private String userRuleActiveFlag;
+
+    @Column(name = "user_priority")
+    private Integer userPriority;
+
+    @Column(name = "user_last_checkpoint")
+    private Instant userLastCheckpoint;
 
 }
