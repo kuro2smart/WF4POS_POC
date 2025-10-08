@@ -87,7 +87,7 @@ public interface TrnsWorkListRepository extends JpaRepository<TrnsWorkListEntity
     List<WorkListProjection> findWorkListDetailsProjection();
 
     @Query(value = """
-    SELECT * FROM (
+    SELECT * FROM ( 
         SELECT MIN(t.policy_no) as policy_no, t.task_no 
         FROM trns_work_list t 
         GROUP BY t.task_no
@@ -98,13 +98,13 @@ public interface TrnsWorkListRepository extends JpaRepository<TrnsWorkListEntity
 
 
     @Query(value = """
-    SELECT * FROM (
-        SELECT MIN(t.policy_no) as policy_no, t.task_no
-        FROM trns_work_list t 
-        WHERE t.work_job_id =:workJobId AND t.job_status='L'
-        GROUP BY t.task_no
-    ) AS subquery
-    ORDER BY subquery.policy_no, subquery.task_no
+            SELECT * FROM (
+                SELECT MIN(t.policy_no) as policy_no, t.task_no
+                FROM trns_work_list t\s
+                WHERE t.work_job_id =:workJobId AND t.job_status='L'
+                GROUP BY t.task_no
+                ) AS subquery
+                ORDER BY subquery.policy_no, subquery.task_no
     """, nativeQuery = true)
     List<WorkListByTask> findWorkListByWorkJobId(@Param("workJobId") BigDecimal workJobId);
 
@@ -131,11 +131,25 @@ public interface TrnsWorkListRepository extends JpaRepository<TrnsWorkListEntity
     SET t.jobAssignDate = CURRENT_TIMESTAMP,
         t.jobStatus = 'A',
         t.workStatus = 'A',
-        t.assigneeId = :userProfileId
+        t.assigneeId = :userId
     WHERE t.taskNo IN :taskNos
 """)
-    int updateTrnsWorkListBatch(@Param("userProfileId") String userProfileId,
-                                @Param("taskNos") List<String> taskNos);
+    int updateTrnsWorkListRoundRobin(@Param("userId") String userId,
+                                     @Param("taskNos") List<String> taskNos);
 
+
+
+    @Modifying
+    @Transactional
+    @Query("""
+    UPDATE TrnsWorkListEntity t
+    SET t.jobAssignDate = CURRENT_TIMESTAMP,
+        t.jobStatus = 'A',
+        t.workStatus = 'A',
+        t.assigneeId = :userId
+    WHERE t.assigneeId is null and t.taskNo IN :taskNos
+""")
+    int updateTrnsWorkListPool(@Param("userId") String userId,
+                                @Param("taskNos") List<String> taskNos);
 
 }

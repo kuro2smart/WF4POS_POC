@@ -153,7 +153,7 @@ public class AssignJobService {
                                                 .toList();
 
                                         //Update TrnsWorkList
-                                        trnsWorkListRepository.updateTrnsWorkListBatch(worker.userId(), taskNos);
+                                        trnsWorkListRepository.updateTrnsWorkListRoundRobin(worker.userId(), taskNos);
                                         //Update InfEndrLogFileDetail
                                         infEndrLogFileDetailRepository.updateInfEndrLogFileDetailBatch(taskNos);
                                     });
@@ -175,7 +175,7 @@ public class AssignJobService {
                                             .toList();
 
                                     //Update TrnsWorkList
-                                    trnsWorkListRepository.updateTrnsWorkListBatch(worker, taskNos);
+                                    trnsWorkListRepository.updateTrnsWorkListPool(worker, taskNos);
                                     //Update InfEndrLogFileDetail
                                     infEndrLogFileDetailRepository.updateInfEndrLogFileDetailBatch(taskNos);
 
