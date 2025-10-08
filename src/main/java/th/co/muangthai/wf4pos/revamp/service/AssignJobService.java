@@ -19,7 +19,9 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.chrono.ThaiBuddhistChronology;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.DateTimeParseException;
 import java.util.*;
 
@@ -252,23 +254,30 @@ public class AssignJobService {
     }
 
 
+
     /**
-     * แปลง String รูปแบบ yyyymmdd เป็น LocalDateTime
+     * แปลงวันที่จากสตริงในรูปแบบ "yyyyMMdd" (พ.ศ.) เป็น LocalDateTime
      *
-     * @param dateStr วันที่ในรูปแบบ yyyymmdd เช่น "20251006"
-     * @return LocalDateTime เวลา 00:00:00 ของวันนั้น
-     * @throws IllegalArgumentException ถ้า format ไม่ถูกต้อง
+     * @param strDateTh วันที่ในรูปแบบ "yyyyMMdd" (พ.ศ.)
+     * @return LocalDateTime ที่แปลงแล้ว หรือ null ถ้าข้อมูลไม่ถูกต้อง
+     * @throws IllegalArgumentException ถ้ารูปแบบวันที่ไม่ถูกต้อง
      */
-    public LocalDateTime parseToLocalDateTime(String dateStr) {
+    public LocalDateTime parseToLocalDateTime(String strDateTh) {
         try {
-            if(dateStr.isEmpty()){
+            if (strDateTh == null || strDateTh.isEmpty()) {
                 return null;
             }
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMdd");
-            LocalDate date = LocalDate.parse(dateStr, formatter);
-            return date.atStartOfDay(); // 00:00:00
+
+            DateTimeFormatter formatter = new DateTimeFormatterBuilder()
+                    .appendPattern("yyyyMMdd")
+                    .toFormatter()
+                    .withChronology(ThaiBuddhistChronology.INSTANCE);
+
+            LocalDate date = LocalDate.from(formatter.parse(strDateTh));
+            return date.atStartOfDay();
         } catch (DateTimeParseException e) {
-            throw new IllegalArgumentException("Invalid date format, expected yyyyMMdd but got: " + dateStr);
+            throw new IllegalArgumentException( "Invalid date format, expected yyyyMMdd (B.E.) but got: " + strDateTh
+            );
         }
     }
 
