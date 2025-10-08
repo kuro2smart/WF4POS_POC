@@ -7,7 +7,9 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import th.co.muangthai.wf4pos.revamp.model.dto.InfEndrLogFileDetail;
 import th.co.muangthai.wf4pos.revamp.model.entity.InfEndrLogFileDetailEntity;
+import th.co.muangthai.wf4pos.revamp.model.entity.SchInfEndrLogFileDetailEntity;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -49,6 +51,33 @@ public interface InfEndrLogFileDetailRepository extends JpaRepository<InfEndrLog
                                                     @Param("workJobNo") String workJobNo);
 
 
-
-
+    @Query(value = """ 
+            SELECT d.endr_log_detail_id
+                         , d.endr_log_id
+                         , d.file_name
+                         , d.doc_type
+                         , d.url_pdf
+                         , d.policy_no
+                         , d.client_no
+                         , d.client_name
+                         , d.pdf_date
+                         , d.eff_date
+                         , d.endr_code
+                         , d.team
+                         , d.birth_date
+                         , d.pdfrec
+                         , d.user400
+                         , d.validate_flag
+                         , d.wf_flag
+                         , endr.endr_desc
+                         , endr.flag
+                         , endr.priority
+                         , endr.job_type_id
+                          from inf_endr_log_file_detail d
+                          left join mst_endrcode endr on d.endr_code = endr.endr_code\s
+                          where d.wf_flag is null
+                          and d.team = :team
+                          and endr.job_type_id = :jobTypeId """, nativeQuery = true)
+    List<InfEndrLogFileDetail> schInfEndrLogFileDetailList(@Param("team") String team,
+                                                           @Param("jobTypeId") BigDecimal jobTypeId);
 }

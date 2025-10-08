@@ -4,7 +4,9 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.stereotype.Service;
 import th.co.muangthai.wf4pos.revamp.model.dto.AssignUser;
+import th.co.muangthai.wf4pos.revamp.model.dto.ConfAssignRuleUser;
 import th.co.muangthai.wf4pos.revamp.model.dto.WorkListByTask;
+import th.co.muangthai.wf4pos.revamp.model.entity.LogJobAssignEntity;
 import th.co.muangthai.wf4pos.revamp.service.jpa.inf.ConfAssignRuleUserRepository;
 
 import java.util.*;
@@ -19,6 +21,9 @@ public final class AssignRoundRobinService {
     private final AtomicInteger roundRobinCounter = new AtomicInteger(0);
     private final AtomicInteger roundRobinCounterWorkListNative = new AtomicInteger(0);
     private final ConfAssignRuleUserRepository confAssignRuleUserRepository;
+
+    List<ConfAssignRuleUser> listConfAssignRuleUser;
+    List<AssignUser> listAssignUser;
 
     public AssignRoundRobinService(ConfAssignRuleUserRepository confAssignRuleUserRepository) {
         this.confAssignRuleUserRepository = confAssignRuleUserRepository;
@@ -58,7 +63,7 @@ public final class AssignRoundRobinService {
      * @param workers  รายชื่อผู้ใช้งานที่พร้อมรับงาน
      * @return Map ของผู้ใช้งานและรายการงานที่ได้รับมอบหมาย
      */
-    public Map<AssignUser, List<WorkListByTask>> assignTaskRoundRobin(List<WorkListByTask> tasks, List<AssignUser> workers) {
+    public Map<AssignUser, List<WorkListByTask>> assignTask(List<WorkListByTask> tasks, List<AssignUser> workers) {
         if (tasks.isEmpty() || workers.isEmpty()) {
             throw new IllegalArgumentException("Task list or worker list is empty");
         }
@@ -76,6 +81,53 @@ public final class AssignRoundRobinService {
         // ✅ reset counter เมื่อเกินค่า safe limit (เช่น 1_000_000)
         if (roundRobinCounterWorkListNative.get() > 1_000_000) {
             roundRobinCounterWorkListNative.set(0);
+        }
+
+        return assignmentMap;
+    }
+
+    /**
+     * แจกงานโดยหมุนเวียนไปตามลำดับของ workers อย่างเท่าเทียมกัน (Thread-Safe)
+     *
+     * @param jobAssign รายละเอียดการแจกงาน
+     * @param tasks    รายการงานที่ต้องการแจก
+     * @return Map ของผู้ใช้งานและรายการงานที่ได้รับมอบหมาย
+     */
+    public Map<AssignUser, List<WorkListByTask>> assignTaskRoundRobin(LogJobAssignEntity jobAssign,List<WorkListByTask> tasks) {
+
+        Map<AssignUser, List<WorkListByTask>> assignmentMap = new LinkedHashMap<>();
+        try{
+
+            //(3.1.2.3) process เตรียมข้อมูลก่อนแจกงาน
+            //--->Query: LastCheckpoing -->หา คนที่ถูกแจกงานล่าสุด ใช้ค่า rule_user_id
+            listConfAssignRuleUser = confAssignRuleUserRepository.findConfAssignRuleUser(jobAssign.getRuleId());
+            logger.info("listConfAssignRuleUser = {}", listConfAssignRuleUser.size());
+
+            if (!listConfAssignRuleUser.isEmpty()) {
+                //--->Query: AssignUser --->หา กลุ่ม user ที่ต้องแจกงาน
+                listAssignUser = confAssignRuleUserRepository.findAssignUserByRuleId(jobAssign.getRuleId(), jobAssign.getJobTypeId(), listConfAssignRuleUser.get(0).ruleUserId());
+                logger.info("listAssignUser = {}", listAssignUser.size());
+            }
+
+            if (tasks.isEmpty() || listAssignUser.isEmpty()) {
+                throw new IllegalArgumentException("Task list or worker list is empty");
+            }
+
+            for (WorkListByTask task : tasks) {
+                int index = Math.abs(roundRobinCounterWorkListNative.getAndIncrement() % listAssignUser.size());
+                AssignUser worker = listAssignUser.get(index);
+
+                assignmentMap.computeIfAbsent(worker, k -> new ArrayList<>()).add(task);
+                logger.info("Assigned RoundRobin task [{}] to worker [{}]", task.taskNo(), worker.userId());
+            }
+
+            // ✅ reset counter เมื่อเกินค่า safe limit (เช่น 1_000_000)
+            if (roundRobinCounterWorkListNative.get() > 1_000_000) {
+                roundRobinCounterWorkListNative.set(0);
+            }
+
+        }catch (Exception e){
+            logger.error("Error in assignTask: {}", e.getMessage());
         }
 
         return assignmentMap;

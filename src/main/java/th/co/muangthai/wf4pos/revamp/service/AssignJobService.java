@@ -3,10 +3,7 @@ package th.co.muangthai.wf4pos.revamp.service;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.stereotype.Service;
-import th.co.muangthai.wf4pos.revamp.model.dto.AssignUser;
-import th.co.muangthai.wf4pos.revamp.model.dto.AssignUserList;
-import th.co.muangthai.wf4pos.revamp.model.dto.ConfAssignRuleUser;
-import th.co.muangthai.wf4pos.revamp.model.dto.WorkListByTask;
+import th.co.muangthai.wf4pos.revamp.model.dto.*;
 import th.co.muangthai.wf4pos.revamp.model.entity.*;
 import th.co.muangthai.wf4pos.revamp.model.form.AssignJobRequest;
 import th.co.muangthai.wf4pos.revamp.model.form.AssignJobResponse;
@@ -33,7 +30,6 @@ public class AssignJobService {
     private final CheckJobAssignListRepository checkJobAssignListRepository;
     private final LogJobAssignRepository logJobAssignRepository;
     private final TnsWorkJobRepository tnsWorkJobRepository;
-    private final SchInfEndrLogFileDetailRepository schInfEndrLogFileDetailRepository;
     private final DocEdasRepository docEdasRepository;
     private final TrnsWorkListRepository trnsWorkListRepository;
     private final ConfAssignRuleUserRepository confAssignRuleUserRepository;
@@ -43,7 +39,6 @@ public class AssignJobService {
 
     public AssignJobService(CheckJobAssignListRepository checkJobAssignListRepository, LogJobAssignRepository logJobAssignRepository
             , TnsWorkJobRepository tnsWorkJobRepository
-            , SchInfEndrLogFileDetailRepository schInfEndrLogFileDetailRepository
             , DocEdasRepository docEdasRepository, TrnsWorkListRepository trnsWorkListRepository
             , ConfAssignRuleUserRepository confAssignRuleUserRepository
             , AssignRoundRobinService assignRoundRobinService, AssignPoolService assignPoolService
@@ -51,7 +46,6 @@ public class AssignJobService {
         this.checkJobAssignListRepository = checkJobAssignListRepository;
         this.logJobAssignRepository = logJobAssignRepository;
         this.tnsWorkJobRepository = tnsWorkJobRepository;
-        this.schInfEndrLogFileDetailRepository = schInfEndrLogFileDetailRepository;
         this.docEdasRepository = docEdasRepository;
         this.trnsWorkListRepository = trnsWorkListRepository;
         this.confAssignRuleUserRepository = confAssignRuleUserRepository;
@@ -113,14 +107,14 @@ public class AssignJobService {
 
 
                         // (3.1.2.1) query ข้อมูล งานที่ต้องแจก ---> Query:Worklist
-                        List<SchInfEndrLogFileDetailEntity> infEndrLogFileDetailList = schInfEndrLogFileDetailRepository.schInfEndrLogFileDetailList(jobAssign.getTeam(), jobAssign.getJobTypeId());
+                        List<InfEndrLogFileDetail> infEndrLogFileDetailList = infEndrLogFileDetailRepository.schInfEndrLogFileDetailList(jobAssign.getTeam(), jobAssign.getJobTypeId());
                         logger.info("listInfEndrLogFileDetail = {}", infEndrLogFileDetailList.size());
                         if (!infEndrLogFileDetailList.isEmpty()) {
                             int count = 0;
-                            for (SchInfEndrLogFileDetailEntity infDetail : infEndrLogFileDetailList) {
+                            for (InfEndrLogFileDetail infDetail : infEndrLogFileDetailList) {
                                 count++;
                                 this.saveDataTrnsWorkList(trnsWorkJob.getWorkJobId(), count, infDetail);
-                                infEndrLogFileDetailRepository.updateInfEndrLogFileDetailByEndrLogDetailId(infDetail.getEndrLogDetailId(),trnsWorkJob.getWorkJobNo());
+                                infEndrLogFileDetailRepository.updateInfEndrLogFileDetailByEndrLogDetailId(infDetail.endrLogDetailId(),trnsWorkJob.getWorkJobNo());
 
                             }
                         }
@@ -130,46 +124,28 @@ public class AssignJobService {
                         logger.info("listAssignGroupData = {}", listAssignGroupData.size());
 
 
-                        //3.1.2 ถ้าเป็นการแจกงานแบบ round robin
-                        if (jobAssign.getAssignTypeId().intValue() == 1 || jobAssign.getAssignTypeId().intValue() == 3) {
-                            //(3.1.2.3) process เตรียมข้อมูลก่อนแจกงาน
-                            //--->Query: LastCheckpoing -->หา คนที่ถูกแจกงานล่าสุด ใช้ค่า rule_user_id
-                            List<ConfAssignRuleUser> listConfAssignRuleUser = confAssignRuleUserRepository.findConfAssignRuleUser(jobAssign.getRuleId());
-                            logger.info("listConfAssignRuleUser = {}", listConfAssignRuleUser.size());
-                            if (!listConfAssignRuleUser.isEmpty()) {
-                                //--->Query: AssignUser --->หา กลุ่ม user ที่ต้องแจกงาน
-                                List<AssignUser> listAssignUser = confAssignRuleUserRepository.findAssignUserByRuleId(jobAssign.getRuleId(), jobAssign.getJobTypeId(), listConfAssignRuleUser.get(0).ruleUserId());
-                                logger.info("listAssignUser = {}", listAssignUser.size());
+                        if(!listAssignGroupData.isEmpty()){
+                            //3.1.2 ถ้าเป็นการแจกงานแบบ round robin
+                            if (jobAssign.getAssignTypeId().intValue() == 1 || jobAssign.getAssignTypeId().intValue() == 3) {
+                                Map<AssignUser, List<WorkListByTask>> result = assignRoundRobinService.assignTaskRoundRobin(jobAssign,listAssignGroupData);
+                                result.forEach((worker, tasks) -> {
+                                    //Update ConfAssignRuleUser
+                                    confAssignRuleUserRepository.updateConfAssignRuleUserByRuleUserId(worker.ruleUserId());
 
-                                if (!listAssignUser.isEmpty() && !listAssignGroupData.isEmpty()) {
-                                    //(3.1.2.4) process แจกงาน ใช้ข้อมูลงาน จาก Query:AssignGroupData ไล่ทีละรายการ โดยหยิบ user คนแรกที่จัดเรียงแล้วจาก Query: AssignUser ตาม user_runno
-                                    Map<AssignUser, List<WorkListByTask>> result = assignRoundRobinService.assignTaskRoundRobin(listAssignGroupData, listAssignUser);
+                                    //TaskNo All for update
+                                    List<String> taskNos = tasks.stream()
+                                            .map(WorkListByTask::taskNo)
+                                            .toList();
 
-                                    result.forEach((worker, tasks) -> {
-                                        //Update ConfAssignRuleUser
-                                        confAssignRuleUserRepository.updateConfAssignRuleUserByRuleUserId(worker.ruleUserId());
-
-                                        //TaskNo All for update
-                                        List<String> taskNos = tasks.stream()
-                                                .map(WorkListByTask::taskNo)
-                                                .toList();
-
-                                        //Update TrnsWorkList
-                                        trnsWorkListRepository.updateTrnsWorkListRoundRobin(worker.userId(), taskNos);
-                                        //Update InfEndrLogFileDetail
-                                        infEndrLogFileDetailRepository.updateInfEndrLogFileDetailBatch(taskNos);
-                                    });
-                                }
+                                    //Update TrnsWorkList
+                                    trnsWorkListRepository.updateTrnsWorkListRoundRobin(worker.userId(), taskNos);
+                                    //Update InfEndrLogFileDetail
+                                    infEndrLogFileDetailRepository.updateInfEndrLogFileDetailBatch(taskNos);
+                                });
                             }
-                        }
-                        //3.1.3 ถ้าเป็นการแจกงานแบบ pool
-                        else if (jobAssign.getAssignTypeId().intValue() == 2) {
-                            //หา กลุ่ม user ที่ต้องแจกงาน
-                            List<AssignUserList> listAssignUserList = confAssignRuleUserRepository.findAssignUserListByRuleId(jobAssign.getRuleId(), jobAssign.getJobTypeId());
-                            logger.info("listAssignUserList = {}", listAssignUserList.size());
-                            if (!listAssignUserList.isEmpty()  && !listAssignGroupData.isEmpty()) {
-                                Map<String, List<WorkListByTask>> result  = assignPoolService.assignTaskPool(listAssignGroupData,listAssignUserList);
-
+                            //3.1.3 ถ้าเป็นการแจกงานแบบ pool
+                            else if (jobAssign.getAssignTypeId().intValue() == 2) {
+                                Map<String, List<WorkListByTask>> result  = assignPoolService.assignTaskPool(jobAssign,listAssignGroupData);
                                 result.forEach((worker, tasks) ->{
                                     //TaskNo All for update
                                     List<String> taskNos = tasks.stream()
@@ -180,9 +156,7 @@ public class AssignJobService {
                                     trnsWorkListRepository.updateTrnsWorkListPool(worker, taskNos);
                                     //Update InfEndrLogFileDetail
                                     infEndrLogFileDetailRepository.updateInfEndrLogFileDetailBatch(taskNos);
-
                                 });
-
                             }
                         }
 
@@ -202,12 +176,12 @@ public class AssignJobService {
     }
 
 
-    private void saveDataTrnsWorkList(BigDecimal workJobId, int count, SchInfEndrLogFileDetailEntity infDetail){
+    private void saveDataTrnsWorkList(BigDecimal workJobId, int count, InfEndrLogFileDetail infDetail){
 
         try{
             LocalDateTime edasDocDate = null;
             String edasDocStatus = null;
-            DocEdasEntity dataDocEdas = docEdasRepository.findByPolicyNo(infDetail.getPolicyNo());
+            DocEdasEntity dataDocEdas = docEdasRepository.findByPolicyNo(infDetail.policyNo());
             if (dataDocEdas != null) {
                 edasDocDate = dataDocEdas.getUpdDate();
                 edasDocStatus = dataDocEdas.getDocStatus();
@@ -215,13 +189,13 @@ public class AssignJobService {
             //(3.1.2.2) save ข้อมูลที่ได้ลง trns_work_list
             TrnsWorkListEntity trnsWorkList = new TrnsWorkListEntity();
             trnsWorkList.setWorkJobId(workJobId);
-            trnsWorkList.setTaskNo(this.generateDataByPattern("yyMMdd")+"_"+infDetail.getClientNo());
+            trnsWorkList.setTaskNo(this.generateDataByPattern("yyMMdd")+"_"+infDetail.clientNo());
             trnsWorkList.setRefTaskNo(String.format("%04d", count));
-            trnsWorkList.setPolicyNo(infDetail.getPolicyNo());
-            trnsWorkList.setEndrCode(infDetail.getEndrCode());
-            trnsWorkList.setEndrEffectiveDate(this.parseToLocalDateTime(infDetail.getEffDate()));
-            trnsWorkList.setEndrCreateDate(this.parseToLocalDateTime(infDetail.getPdfDate()));
-            trnsWorkList.setTeam(infDetail.getTeam());
+            trnsWorkList.setPolicyNo(infDetail.policyNo());
+            trnsWorkList.setEndrCode(infDetail.endrCode());
+            trnsWorkList.setEndrEffectiveDate(this.parseToLocalDateTime(infDetail.effDate()));
+            trnsWorkList.setEndrCreateDate(this.parseToLocalDateTime(infDetail.pdfDate()));
+            trnsWorkList.setTeam(infDetail.team());
             trnsWorkList.setJobAssignDate(null);
             trnsWorkList.setEdasDocDate(edasDocDate);
             trnsWorkList.setEdasDocStatus(edasDocStatus);
@@ -229,10 +203,10 @@ public class AssignJobService {
             trnsWorkList.setWorkStatus(null);
             trnsWorkList.setAssigneeId(null);
             trnsWorkList.setAcquirerId(null);
-            trnsWorkList.setPriority(infDetail.getPriority());
-            trnsWorkList.setEndrLogDetailId(infDetail.getEndrLogDetailId());
-            trnsWorkList.setEndrLogFileName(infDetail.getFileName());
-            trnsWorkList.setEndrCreateBy(infDetail.getUser400());
+            trnsWorkList.setPriority(infDetail.priority());
+            trnsWorkList.setEndrLogDetailId(infDetail.endrLogDetailId());
+            trnsWorkList.setEndrLogFileName(infDetail.fileName());
+            trnsWorkList.setEndrCreateBy(infDetail.user400());
             trnsWorkListRepository.save(trnsWorkList);
 
 
