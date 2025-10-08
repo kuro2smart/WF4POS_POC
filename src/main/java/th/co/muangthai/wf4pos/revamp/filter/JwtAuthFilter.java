@@ -35,10 +35,11 @@ public final class JwtAuthFilter extends OncePerRequestFilter {
            // 2. ตรวจสอบ JWT Token
            else if (authHeader != null && authHeader.startsWith("Bearer ")) {
                final String token = authHeader.substring(7);
-            /*if (validateToken(token)) {
+            if ("xxxxxxxxxxxxxx".equals(token)) {
+//            if (validateToken(token)) {
                 authenticated = true;
                 setAuthenticationContext("TOKEN_USER");
-            }*/
+            }
            }
 
            if (!authenticated) {
@@ -57,7 +58,7 @@ public final class JwtAuthFilter extends OncePerRequestFilter {
     private boolean checkApiKey(final String apiKeyHeader) {
         // Implement logic to validate API Key against a secure store
 //        return "YOUR_SECURE_API_KEY".equals(apiKeyHeader);
-        return null != apiKeyHeader && !apiKeyHeader.isEmpty();
+        return null != apiKeyHeader && !apiKeyHeader.isEmpty() && "xxxxxxxxxxxxxx".equals(apiKeyHeader);
     }
 
     // Logic ตรวจสอบ JWT Token

@@ -4,16 +4,17 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import th.co.muangthai.wf4pos.revamp.model.controller.ProcessDistributeWorkerRequest;
 import th.co.muangthai.wf4pos.revamp.model.controller.ProcessDistributeWorkerResponse;
+import th.co.muangthai.wf4pos.revamp.model.controller.WorkListRequest;
 import th.co.muangthai.wf4pos.revamp.service.jpa.inf.ConfAssignRuleUserRepository;
 import th.co.muangthai.wf4pos.revamp.service.jpa.inf.TrnsWorkListRepository;
+import th.co.muangthai.wf4pos.revamp.service.jpa.inf.ViewAllTaskMenuRepository;
+import th.co.muangthai.wf4pos.revamp.service.jpa.inf.ViewAllTaskRepository;
 import th.co.muangthai.wf4pos.revamp.service.task.TaskDistributorService;
 import th.co.muangthai.wf4pos.revamp.utils.StopwatchService;
 
 import java.util.ArrayList;
-import java.util.List;
 import java.util.UUID;
 
-@CrossOrigin(origins = "http://localhost:3000", maxAge = 3600)
 @RestController
 @RequestMapping("/api/data")
 public final class DataController {
@@ -21,20 +22,24 @@ public final class DataController {
     private final TrnsWorkListRepository trnsWorkListRepository;
     private final ConfAssignRuleUserRepository confAssignRuleUserRepository;
     private final TaskDistributorService taskDistributorService;
+    private final ViewAllTaskRepository viewAllTaskRepository;
+    private final ViewAllTaskMenuRepository viewAllTaskMenuRepository;
 
-    public DataController(TrnsWorkListRepository trnsWorkListRepository, ConfAssignRuleUserRepository confAssignRuleUserRepository, TaskDistributorService taskDistributorService) {
+    public DataController(TrnsWorkListRepository trnsWorkListRepository, ConfAssignRuleUserRepository confAssignRuleUserRepository, TaskDistributorService taskDistributorService, ViewAllTaskRepository viewAllTaskRepository, ViewAllTaskMenuRepository viewAllTaskMenuRepository) {
         this.trnsWorkListRepository = trnsWorkListRepository;
         this.confAssignRuleUserRepository = confAssignRuleUserRepository;
         this.taskDistributorService = taskDistributorService;
+        this.viewAllTaskRepository = viewAllTaskRepository;
+        this.viewAllTaskMenuRepository = viewAllTaskMenuRepository;
     }
 
 
-    @GetMapping("/v1/get-work-list")
-    public ResponseEntity<Object> getWorkList() {
-        StopwatchService stws = new StopwatchService("getWorkList", "DataController");
+    @GetMapping("/v1/get-work")
+    public ResponseEntity<Object> getWork() {
+        StopwatchService stws = new StopwatchService("getWork", "DataController");
         stws.logStart(new Object[]{});
         try{
-            return ResponseEntity.ok(trnsWorkListRepository.findWorkListDetailsProjection());
+            return ResponseEntity.ok(viewAllTaskMenuRepository.findAll());
         } catch (Exception e) {
             stws.logException(e);
             return ResponseEntity.internalServerError().body("Error: " + e.getMessage());
@@ -43,7 +48,21 @@ public final class DataController {
         }
     }
 
-    @GetMapping("/v1/get-work-list-by-task")
+    @PostMapping("/v1/get-work-list")
+    public ResponseEntity<Object> getWorkList(@RequestBody WorkListRequest req) {
+        StopwatchService stws = new StopwatchService("getWorkList", "DataController");
+        stws.logStart(new Object[]{});
+        try{
+            return ResponseEntity.ok(viewAllTaskRepository.findByViewNo(req.getViewNo()));
+        } catch (Exception e) {
+            stws.logException(e);
+            return ResponseEntity.internalServerError().body("Error: " + e.getMessage());
+        } finally {
+            stws.logEnd();
+        }
+    }
+
+    @PostMapping("/v1/get-work-list-by-task")
     public ResponseEntity<Object> getWorkListByTask() {
         StopwatchService stws = new StopwatchService("getWorkListByTask", "DataController");
         stws.logStart(new Object[]{});
@@ -57,7 +76,7 @@ public final class DataController {
         }
     }
 
-    @GetMapping("/v1/get-user-list")
+    @PostMapping("/v1/get-user-list")
     public ResponseEntity<Object> getUserWorkList() {
         StopwatchService stws = new StopwatchService("getUserWorkList", "DataController");
         stws.logStart(new Object[]{});

@@ -29,8 +29,11 @@ public class SecurityConfig {
                         // Public Endpoints
 
                         .requestMatchers("/api/data/**"
-                                , "/swagger-ui/**"
-                                , "/v3/api-docs/**").permitAll()
+                                , contextPath+"/swagger-ui/**"
+                                , contextPath+"/v3/api-docs/**"
+                                ,"/swagger-ui/**"
+                                ,"/v3/api-docs/**"
+                        ).permitAll()
                         // All other requests require authentication
                         .anyRequest().authenticated()
                 );
@@ -39,9 +42,13 @@ public class SecurityConfig {
 
     private CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.asList("http://localhost:3000","http://localhost:8080", " https://*.datanow-svn.com")); // Whitelist Domains
+//        configuration.setAllowedOrigins(Arrays.asList("http://localhost:3000")); // Adjust this to your frontend's origin
+        configuration.setAllowedOrigins(Arrays.asList("*"));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(Collections.singletonList("*"));
+
+//        configuration.setMaxAge(3600L);
+
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;
