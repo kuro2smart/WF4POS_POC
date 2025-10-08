@@ -113,7 +113,7 @@ public interface TrnsWorkListRepository extends JpaRepository<TrnsWorkListEntity
     @Modifying
     @Transactional
     @Query("""
-    UPDATE TrnsWorkListEntity t 
+    UPDATE TrnsWorkListEntity t \s
     SET t.jobAssignDate = CURRENT_TIMESTAMP,
         t.jobStatus = 'A',
         t.workStatus = 'A',
@@ -122,6 +122,20 @@ public interface TrnsWorkListRepository extends JpaRepository<TrnsWorkListEntity
 """)
     int updateTrnsWorkListByTaskNo(@Param("userProfileId") String userProfileId,
                                    @Param("taskNo") String taskNo);
+
+
+    @Modifying
+    @Transactional
+    @Query("""
+    UPDATE TrnsWorkListEntity t
+    SET t.jobAssignDate = CURRENT_TIMESTAMP,
+        t.jobStatus = 'A',
+        t.workStatus = 'A',
+        t.assigneeId = :userProfileId
+    WHERE t.taskNo IN :taskNos
+""")
+    int updateTrnsWorkListBatch(@Param("userProfileId") String userProfileId,
+                                @Param("taskNos") List<String> taskNos);
 
 
 }

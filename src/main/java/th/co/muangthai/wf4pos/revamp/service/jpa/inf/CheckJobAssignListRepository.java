@@ -5,7 +5,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-import th.co.muangthai.wf4pos.revamp.model.dto.JobAssignListProjection;
 import th.co.muangthai.wf4pos.revamp.model.entity.CheckJobAssignEntity;
 
 import java.util.List;

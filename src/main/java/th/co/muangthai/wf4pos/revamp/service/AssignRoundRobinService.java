@@ -1,6 +1,5 @@
 package th.co.muangthai.wf4pos.revamp.service;
 
-import jakarta.annotation.PostConstruct;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.stereotype.Service;
@@ -16,9 +15,6 @@ public final class AssignRoundRobinService {
 
     private Logger logger = LogManager.getLogger(AssignRoundRobinService.class);
 
-    // Worker Pool จำลอง (ใช้สำหรับ Round Robin และ Pool)
-//    private final List<String> wo rkers = List.of("Worker-A", "Worker-B", "Worker-C");
-//    List<UserWorkListNative> workListNative;
     // สำหรับ Round Robin: ต้องเป็น Thread-Safe Counter
     private final AtomicInteger roundRobinCounter = new AtomicInteger(0);
     private final AtomicInteger roundRobinCounterWorkListNative = new AtomicInteger(0);
@@ -28,11 +24,6 @@ public final class AssignRoundRobinService {
         this.confAssignRuleUserRepository = confAssignRuleUserRepository;
     }
 
-    @PostConstruct
-    public void init() {
-
-//        workListNative = confAssignRuleUserRepository.findUserWorkListNative();
-    }
 
     // ----------------------------------------------------------------------
     // 1. จำลองการแจกงานแบบ Round Robin
@@ -58,33 +49,16 @@ public final class AssignRoundRobinService {
         return String.format("Task '%s' assigned to Worker (Round Robin): %s", taskName, assignedWorker);
     }
 
-    public Map<AssignUser, List<WorkListByTask>> assignTaskRoundRobinForDataWorker(final String taskName, List<WorkListByTask> assignTasks, List<AssignUser> assignWorkers) {
 
 
-        if (assignWorkers == null || assignWorkers.isEmpty()) {
-            throw new IllegalArgumentException("Worker list must not be empty");
-        }
-
-        Map<AssignUser, List<WorkListByTask>> assignmentMap = new LinkedHashMap<>();
-        // เตรียม list ว่างให้ทุก worker
-        for (AssignUser worker : assignWorkers) {
-            assignmentMap.put(worker, new ArrayList<>());
-        }
-
-        // แจกงานแบบ round robin
-        for (int i = 0; i < assignTasks.size(); i++) {
-            AssignUser worker = assignWorkers.get(i % assignWorkers.size());
-            WorkListByTask task = assignTasks.get(i);
-            logger.info("Assign to Worker (Round Robin) %s -> %s%n", task, worker);
-
-            assignmentMap.get(worker).add(assignTasks.get(i));
-        }
-
-        return assignmentMap;
-    }
-
-    // ✅ ใช้ AtomicInteger + mod รอบเดียวจบ
-    public Map<AssignUser, List<WorkListByTask>> assignTaskRoundRobin(final String taskName,List<WorkListByTask> tasks, List<AssignUser> workers) {
+    /**
+     * แจกงานโดยหมุนเวียนไปตามลำดับของ workers อย่างเท่าเทียมกัน (Thread-Safe)
+     *
+     * @param tasks    รายการงานที่ต้องการแจก
+     * @param workers  รายชื่อผู้ใช้งานที่พร้อมรับงาน
+     * @return Map ของผู้ใช้งานและรายการงานที่ได้รับมอบหมาย
+     */
+    public Map<AssignUser, List<WorkListByTask>> assignTaskRoundRobin(List<WorkListByTask> tasks, List<AssignUser> workers) {
         if (tasks.isEmpty() || workers.isEmpty()) {
             throw new IllegalArgumentException("Task list or worker list is empty");
         }
@@ -96,7 +70,7 @@ public final class AssignRoundRobinService {
             AssignUser worker = workers.get(index);
 
             assignmentMap.computeIfAbsent(worker, k -> new ArrayList<>()).add(task);
-            logger.info("Assigned task [{}] to worker [{}]", task.taskNo(), worker.userId());
+            logger.info("Assigned RoundRobin task [{}] to worker [{}]", task.taskNo(), worker.userId());
         }
 
         // ✅ reset counter เมื่อเกินค่า safe limit (เช่น 1_000_000)

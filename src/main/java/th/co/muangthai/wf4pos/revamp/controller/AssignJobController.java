@@ -6,12 +6,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import th.co.muangthai.wf4pos.revamp.model.dto.JobAssignListProjection;
 import th.co.muangthai.wf4pos.revamp.model.form.AssignJobRequest;
 import th.co.muangthai.wf4pos.revamp.model.form.AssignJobResponse;
 import th.co.muangthai.wf4pos.revamp.service.AssignJobService;
-import th.co.muangthai.wf4pos.revamp.service.jpa.inf.CheckJobAssignListRepository;
-import th.co.muangthai.wf4pos.revamp.service.jpa.inf.TrnsWorkListRepository;
 import th.co.muangthai.wf4pos.revamp.utils.StopwatchService;
 
 import java.util.List;

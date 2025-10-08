@@ -4,6 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -72,5 +73,9 @@ public class InfEndrLogFileDetailEntity {
 
     @Column(name = "create_by")
     private String createBy;
+
+    @Size(max = 50)
+    @Column(name = "work_job_no", length = 50)
+    private String workJobNo;
 
 }

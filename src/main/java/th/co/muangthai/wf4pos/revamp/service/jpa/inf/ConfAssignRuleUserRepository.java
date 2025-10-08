@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import th.co.muangthai.wf4pos.revamp.model.dto.AssignUser;
+import th.co.muangthai.wf4pos.revamp.model.dto.AssignUserList;
 import th.co.muangthai.wf4pos.revamp.model.dto.ConfAssignRuleUser;
 import th.co.muangthai.wf4pos.revamp.model.dto.UserWorkListNative;
 import th.co.muangthai.wf4pos.revamp.model.entity.ConfAssignRuleUserEntity;
@@ -61,11 +62,26 @@ public interface ConfAssignRuleUserRepository extends JpaRepository<ConfAssignRu
                                             ,@Param("ruleUserId") BigDecimal ruleUserId);
 
 
+    @Query(value = """
+            select   1 as user_runno \s
+                  , array_to_string(ARRAY_AGG(u.userid ORDER BY ru.user_priority),',') AS userid \s
+           from conf_assign_rule_user ru\s
+           inner join conf_assign_rule_user_job ruj on ru.rule_user_id = ruj.rule_user_id\s
+           inner join conf_user_profile u on ru.user_profile_id  = u.user_profile_id\s
+           where ruj.rule_user_job_active_flag = '1'
+           and ru.rule_id =:ruleId \s
+           and ruj.job_type_id =:jobTypeId \s
+    """, nativeQuery = true)
+    List<AssignUserList> findAssignUserListByRuleId(@Param("ruleId") BigDecimal ruleId,
+                                                    @Param("jobTypeId") BigDecimal jobTypeId);
+
+
+
 
     @Modifying
     @Transactional
     @Query("""
-    UPDATE ConfAssignRuleUserEntity t 
+    UPDATE ConfAssignRuleUserEntity t \s
     SET t.userLastCheckpoint = CURRENT_TIMESTAMP
     WHERE t.ruleUserId = :ruleUserId
 """)
