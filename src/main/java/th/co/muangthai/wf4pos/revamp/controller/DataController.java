@@ -12,6 +12,8 @@ import th.co.muangthai.wf4pos.revamp.utils.StopwatchService;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @RestController
@@ -40,8 +42,22 @@ public final class DataController {
         StopwatchService stws = new StopwatchService("getWork", "DataController");
         stws.logStart(new Object[]{});
         try{
-            MstDataConfigDto xx = mstDataConfigRepository.findMstDataConfigByDataId(BigDecimal.ONE);
             return ResponseEntity.ok(viewAllTaskMenuRepository.findAll());
+        } catch (Exception e) {
+            stws.logException(e);
+            return ResponseEntity.internalServerError().body("Error: " + e.getMessage());
+        } finally {
+            stws.logEnd();
+        }
+    }
+
+    @GetMapping("/v1/get-url-edas")
+    public ResponseEntity<Object> getUrlEdas() {
+        StopwatchService stws = new StopwatchService("getUrlEdas", "DataController");
+        stws.logStart(new Object[]{});
+        try{
+            Optional<MstDataConfigDto> optMstDataConfig = mstDataConfigRepository.findMstDataConfigByDataId(BigDecimal.ONE);
+            return ResponseEntity.ok(optMstDataConfig.isEmpty() ? "" : optMstDataConfig.get().dataValue());
         } catch (Exception e) {
             stws.logException(e);
             return ResponseEntity.internalServerError().body("Error: " + e.getMessage());
