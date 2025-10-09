@@ -5,13 +5,12 @@ import org.springframework.web.bind.annotation.*;
 import th.co.muangthai.wf4pos.revamp.model.controller.ProcessDistributeWorkerRequest;
 import th.co.muangthai.wf4pos.revamp.model.controller.ProcessDistributeWorkerResponse;
 import th.co.muangthai.wf4pos.revamp.model.controller.WorkListRequest;
-import th.co.muangthai.wf4pos.revamp.service.jpa.inf.ConfAssignRuleUserRepository;
-import th.co.muangthai.wf4pos.revamp.service.jpa.inf.TrnsWorkListRepository;
-import th.co.muangthai.wf4pos.revamp.service.jpa.inf.ViewAllTaskMenuRepository;
-import th.co.muangthai.wf4pos.revamp.service.jpa.inf.ViewAllTaskRepository;
+import th.co.muangthai.wf4pos.revamp.model.dto.MstDataConfigDto;
+import th.co.muangthai.wf4pos.revamp.service.jpa.inf.*;
 import th.co.muangthai.wf4pos.revamp.service.task.TaskDistributorService;
 import th.co.muangthai.wf4pos.revamp.utils.StopwatchService;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.UUID;
 
@@ -24,13 +23,15 @@ public final class DataController {
     private final TaskDistributorService taskDistributorService;
     private final ViewAllTaskRepository viewAllTaskRepository;
     private final ViewAllTaskMenuRepository viewAllTaskMenuRepository;
+    private final MstDataConfigRepository mstDataConfigRepository;
 
-    public DataController(TrnsWorkListRepository trnsWorkListRepository, ConfAssignRuleUserRepository confAssignRuleUserRepository, TaskDistributorService taskDistributorService, ViewAllTaskRepository viewAllTaskRepository, ViewAllTaskMenuRepository viewAllTaskMenuRepository) {
+    public DataController(TrnsWorkListRepository trnsWorkListRepository, ConfAssignRuleUserRepository confAssignRuleUserRepository, TaskDistributorService taskDistributorService, ViewAllTaskRepository viewAllTaskRepository, ViewAllTaskMenuRepository viewAllTaskMenuRepository, MstDataConfigRepository mstDataConfigRepository) {
         this.trnsWorkListRepository = trnsWorkListRepository;
         this.confAssignRuleUserRepository = confAssignRuleUserRepository;
         this.taskDistributorService = taskDistributorService;
         this.viewAllTaskRepository = viewAllTaskRepository;
         this.viewAllTaskMenuRepository = viewAllTaskMenuRepository;
+        this.mstDataConfigRepository = mstDataConfigRepository;
     }
 
 
@@ -39,6 +40,7 @@ public final class DataController {
         StopwatchService stws = new StopwatchService("getWork", "DataController");
         stws.logStart(new Object[]{});
         try{
+            MstDataConfigDto xx = mstDataConfigRepository.findMstDataConfigByDataId(BigDecimal.ONE);
             return ResponseEntity.ok(viewAllTaskMenuRepository.findAll());
         } catch (Exception e) {
             stws.logException(e);
